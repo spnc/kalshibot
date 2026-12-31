@@ -90,6 +90,14 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
 .switch{display:flex;gap:8px;align-items:center;margin:10px 0 8px}
 .switch label{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim2);flex:0 0 auto}
 .switch select{flex:1 1 auto;min-width:0;width:auto;max-width:100%;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600;-webkit-appearance:menulist;appearance:menulist}
+.planline{font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.35;overflow-wrap:anywhere}
+.nextrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.nextrow:first-child{border-top:0}
+.nextrow .when{font-family:var(--mono);font-size:11.5px;color:var(--dim);flex:0 0 84px;line-height:1.35}
+.nextrow .what2{min-width:0;flex:1 1 auto;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
+.nextrow .what2 b{font-weight:700}
+.nextrow .plan{font-size:12.5px;color:var(--dim);margin-top:3px}
+.countdown{font-family:var(--mono);font-size:11px;color:#7aa2ff;white-space:nowrap}
 .testtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0d1117;background:#7aa2ff;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:middle}
 </style>
 </head>
@@ -153,7 +161,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
       <div class="note">Saved checks only. Long gaps are real gaps in the record — nothing is filled in.</div>
     </div>
 
-    <h2>Next, and when</h2>
+    <h2>What happens next <span class="mini">soonest first</span></h2>
     <div id="next-list" class="card"></div>
 
     <h2>Everything</h2>
@@ -271,8 +279,7 @@ function renderHome(){
     const closed0 = D.bets.filter(b=>b.status.toLowerCase()!=="open");
     document.getElementById("closed-count").textContent = `${closed0.length}`;
     document.getElementById("closed-list").innerHTML = closed0.length ? closed0.map(b=>betCard(b)).join("") : `<div class="card mini">Nothing closed yet.</div>`;
-    document.getElementById("next-list").innerHTML =
-      `<div class="mini">This test has no event calendar tab yet; each bet's own close time is on its card.</div>`;
+    renderNext();
     document.getElementById("nav-more").innerHTML =
       `<button id="btn-more">Everything else →</button>
        <span class="mini">All bets, by kind, rules, every number.</span>`;
@@ -321,12 +328,8 @@ function renderHome(){
   document.getElementById("closed-count").textContent = `${closed.length} · ${(closedPL>=0?"+":"")}${fmt$(closedPL)} total`;
   document.getElementById("closed-list").innerHTML = closed.slice().reverse().map(b=>betCard(b)).join("");
 
-  // Next events
-  const upcoming = D.events.filter(e=>e.closes && !/^(no set|not confirmed)/i.test(e.closes)).slice(0,8);
-  document.getElementById("next-list").innerHTML =
-    `<table><tr><th>What</th><th>Closes</th></tr>` +
-    upcoming.map(e=>`<tr><td>${esc(e.what)}<div class="mini">${esc(e.decides)}</div></td>
-      <td class="mini" style="white-space:nowrap">${esc(e.closes)}</td></tr>`).join("") + `</table>`;
+  // What happens next, and what I plan to do about each open bet.
+  renderNext();
 
   // Nav to everything
   document.getElementById("nav-more").innerHTML =
@@ -335,6 +338,73 @@ function renderHome(){
   document.getElementById("btn-more").onclick = ()=>show("more","passed");
 
   renderTimeline();
+}
+
+function parseWhen(s){
+  // Dates come from the tracker as text; unreadable stays unreadable.
+  if(!s) return null;
+  let t = String(s).trim();
+  const d = new Date(t.replace(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\s+/i,"").replace(" ","T"));
+  return isNaN(d) ? null : d;
+}
+function countdown(d){
+  if(!d) return "";
+  const ms = d - new Date();
+  if(ms <= 0) return "closing";
+  const mins = Math.round(ms/60000);
+  if(mins < 90) return `in ${mins} min`;
+  const hrs = Math.round(mins/60);
+  if(hrs < 36) return `in ${hrs} h`;
+  return `in ${Math.round(hrs/24)} days`;
+}
+function nextCheckLine(){
+  // Earliest "when I check" across this test's open bets, quoted from the tracker.
+  const times = D.bets.filter(b=>(b.status||"").toLowerCase()==="open" && b.calendar && b.calendar.when_check)
+                      .map(b=>b.calendar.when_check);
+  return times.length ? times[0] : null;
+}
+function renderNext(){
+  const el = document.getElementById("next-list");
+  if(!el) return;
+  const open = D.bets.filter(b=>(b.status||"").toLowerCase()==="open");
+  const check = nextCheckLine();
+  let head = "";
+  if(check) head += `<div class="mini" style="margin-bottom:8px">Next scheduled check: ${esc(check)}</div>`;
+  else if(CUR && CUR.key!=="t1") head += `<div class="mini" style="margin-bottom:8px">No scheduled check times are recorded for this test yet.</div>`;
+
+  if(!open.length){
+    const msg = (CUR && CUR.key!=="t1")
+      ? "No open bets yet. Test 2's first entries come after the two-sided research — a case for, a case against, and one sentence reconciling them — and each one will show its settle time and exit plan here."
+      : "No open bets right now.";
+    el.innerHTML = head + `<div class="mini">${esc(msg)}</div>`;
+    return;
+  }
+
+  // soonest first; bets without a readable time go last, never guessed
+  const ordered = open.map((b,i)=>({b, t: parseWhen((b.calendar&&b.calendar.closes)||b.closes||"")}))
+    .sort((x,y)=>{
+      if(x.t && y.t) return x.t-y.t;
+      if(x.t) return -1;
+      if(y.t) return 1;
+      return String(x.b.id).localeCompare(String(y.b.id));
+    })
+    .map(x=>{
+      const b = x.b, cal = b.calendar || null;
+      const closesTxt = (cal && cal.closes) || b.closes || "";
+      const decides = (cal && cal.decides) || b.who_decides || "";
+      const timing = (cal && cal.event_time) || "";
+      const plan = b.exit_plan || b.notes
+        || ([b.exit_sell?`Sell at or above ${b.exit_sell}`:"", b.exit_give_up?`Give up at or below ${b.exit_give_up}`:""].filter(Boolean).join(" · "));
+      return `<div class="nextrow">
+        <div class="when">${closesTxt ? esc(closesTxt) : "no fixed time yet"}<br><span class="countdown">${esc(countdown(x.t))}</span></div>
+        <div class="what2">
+          <b>${esc(titleOf(b))}</b> — bet ${esc(b.id)}${b.side?", "+esc(b.side):""}
+          <div class="plan">${decides ? "Decided by "+esc(decides)+". " : ""}${timing ? esc(timing)+". " : ""}${closesTxt ? "Betting closes "+esc(closesTxt)+"." : "No closing time recorded yet."}</div>
+          <div class="plan"><b>What I plan to do:</b> ${plan ? esc(plan) : "No exit rule recorded for this bet."}</div>
+        </div>
+      </div>`;
+    });
+  el.innerHTML = head + ordered.join("");
 }
 
 function titleOf(b){
@@ -368,6 +438,10 @@ function betCard(b){
         </div>
       </div>
     </div>
+    ${(b.status||"").toLowerCase()==="open" && (b.exit_plan||b.exit_sell||b.exit_give_up) ? `<div class="planline">${
+      b.exit_plan ? esc(b.exit_plan)
+      : [b.exit_sell?`Sell at or above ${esc(b.exit_sell)}`:"", b.exit_give_up?`Give up at or below ${esc(b.exit_give_up)}`:""].filter(Boolean).join(" · ")
+    }</div>` : ""}
     <div class="stat">
       <span>${b.contracts?b.contracts+" contracts at "+(b.entry_price!=null?b.entry_price.toFixed(2):"?"):""}</span>
       <span>${esc(pctTxt)}</span>
