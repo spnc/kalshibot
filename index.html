@@ -376,7 +376,10 @@ function nextCheckLine(){
   const t = nextCheckAt(new Date());
   if(!t) return "Check times are written as :40 past 4, 8, 9, 10 in the morning and 12, 2, 3, 5, 7, 9 and 11 at night.";
   const wd = t.getDay()===4 ? " Thursday: Kalshi is closed 3 to 5 AM, so the 4:40 AM check only records prices." : "";
-  return `${countdown(toLabel(t))} — ${toLabel(t)}${wd}`;
+  const label = toLabel(t);
+  const mins = Math.round((t.getTime() - Date.now())/60000);
+  const count = mins <= 0 ? "now" : mins < 90 ? `in ${mins} min` : `in ${Math.round(mins/60)} h`;
+  return `${count} — ${label}${wd}`;
 }
 function toLabel(d){
   const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
