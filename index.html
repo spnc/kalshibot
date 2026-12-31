@@ -713,6 +713,8 @@ document.getElementById("back-top").addEventListener("click", e=>{
 });
 
 /* ---------------- test switcher ---------------- */
+window.parseWhen = parseWhen;
+window.titleOf = titleOf;
 function applyTest(key){
   const t = PAGE.tests.find(x=>x.key===key) || PAGE.tests[0];
   if(!t) return;
