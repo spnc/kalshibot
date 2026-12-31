@@ -87,6 +87,10 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
 .chip{display:inline-block;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin:0 6px 6px 0}
 .warn{color:#f0c469}
 .mini{font-size:11.5px;color:var(--dim2)}
+.switch{display:flex;gap:8px;align-items:center;margin:10px 0 14px;flex-wrap:wrap}
+.switch label{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim2)}
+.switch select{flex:1 1 160px;min-width:0;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600;-webkit-appearance:menulist;appearance:menulist}
+.testtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0d1117;background:#7aa2ff;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -95,6 +99,12 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
 
   <h1>KALSHIBOT</h1>
   <div class="sub" id="stamp">Loading…</div>
+
+  <div class="switch" id="switch-wrap">
+    <label for="test-select">Which test</label>
+    <select id="test-select"></select>
+  </div>
+  <div class="mini" id="test-note"></div>
 
   <!-- ======= HOME ======= -->
   <section id="view-home">
@@ -181,8 +191,17 @@ const esc = s => (s==null?"":String(s)).replace(/[&<>"]/g, c => ({'&':'&amp;','<
 const arrow = v => v==null ? "" : (v>0 ? "▲" : v<0 ? "▼" : "▬");
 const cls = v => v==null ? "flat" : (v>0 ? "up" : v<0 ? "down" : "flat");
 
-let D = null;
+let PAGE = null;      // the whole payload: every test, side by side
+let D = null;         // the test currently on screen
+let CUR = null;       // {key,label} of that test
 let expanded = null;
+
+const SUMMARY_ITEMS_T2 = {
+  "Starting money":1,"Started":1,"Ends":1,"Cash":1,"Money in open bets":1,
+  "Open bets if sold now":1,"Account total now":1,"Gain or loss now":1,
+  "Final profit or loss on closed bets":1,"Total bets":1,"Open":1,"Won":1,
+  "Lost":1,"Sold early":1
+};
 
 function fmtTime(s){
   if(!s) return "—";
@@ -203,20 +222,29 @@ function shortTime(s){ // for tables
   return `${mo[d.getMonth()]} ${d.getDate()} ${h}:${m}${ap}`;
 }
 
+function startMoney(){
+  // The starting bankroll comes from the test's own summary, never from a guess.
+  const v = (D.summary.find(x=>x.item==="Starting money")||{}).value || "";
+  const n = parseFloat(String(v).replace(/[^0-9.]/g,""));
+  return isFinite(n) && n>0 ? n : null;
+}
+
 function renderHome(){
   const der = D.derived, sum = Object.fromEntries(D.summary.map(x=>[x.item,x.value]));
-  const start = 500;
+  const start = startMoney() || 500;
   const total = der.total;
   const gl = total-start, glpct = gl/start*100;
+  const started = sum["Started"] || sum["Started "] || "";
+  const ends = sum["Ends"] || "";
 
   document.getElementById("total").textContent = fmt$(total);
   const dEl = document.getElementById("total-delta");
   dEl.innerHTML = `${arrow(gl)} ${fmt$(gl)}`;
   dEl.className = "pill " + cls(gl);
-  document.getElementById("total-pct").textContent = `${fmtPct(glpct)} vs the $500 start`;
+  document.getElementById("total-pct").textContent = `${fmtPct(glpct)} vs the ${fmt$(start)} start`;
   document.getElementById("total-bar").style.width = Math.max(0,Math.min(100,(glpct/30)*100)) + "%";
   document.getElementById("total-note").textContent =
-    `Started with $500 on Dec 27. Runs to Jan 1, 5 PM ET.`;
+    `${CUR ? CUR.label : "This test"} — started with ${fmt$(start)}${started?` on ${started.slice(0,10)}`:""}.${ends?` Runs to ${ends.slice(0,10)}, 5 PM ET.`:""}`;
 
   document.getElementById("t-cash").textContent = fmt$(der.cash);
   document.getElementById("t-cash-note").textContent = sum["Cash"] ? `Sheet says ${sum["Cash"]}` : "";
@@ -229,6 +257,29 @@ function renderHome(){
 
   // What changed since the previous check, and today
   const h = D.history;
+  if(!h.length){
+    document.getElementById("since-kv").innerHTML =
+      `<div class="row2"><div class="k">Since the ${fmt$(start)} start</div>
+       <div class="v ${cls(gl)}">${arrow(gl)} ${fmt$(gl)} (${fmtPct(glpct)})</div></div>`;
+    document.getElementById("since-note").textContent =
+      "This test keeps one row per bet, not a separate price-check log yet, so there is no change history to show.";
+    const open0 = D.bets.filter(b=>b.status.toLowerCase()==="open");
+    document.getElementById("open-count").textContent = `${open0.length} · ${fmt$(der.open_cost)} at risk`;
+    document.getElementById("open-list").innerHTML = open0.length
+      ? open0.map(b=>betCard(b)).join("")
+      : `<div class="card mini">No bets yet. The first ones land in the next hour.</div>`;
+    const closed0 = D.bets.filter(b=>b.status.toLowerCase()!=="open");
+    document.getElementById("closed-count").textContent = `${closed0.length}`;
+    document.getElementById("closed-list").innerHTML = closed0.length ? closed0.map(b=>betCard(b)).join("") : `<div class="card mini">Nothing closed yet.</div>`;
+    document.getElementById("next-list").innerHTML =
+      `<div class="mini">This test has no event calendar tab yet; each bet's own close time is on its card.</div>`;
+    document.getElementById("nav-more").innerHTML =
+      `<button id="btn-more">Everything else →</button>
+       <span class="mini">All bets, by kind, rules, every number.</span>`;
+    document.getElementById("btn-more").onclick = ()=>show("more","numbers");
+    renderTimeline();
+    return;
+  }
   const last = h[h.length-1];
   const prev = h.length>1 ? h[h.length-2] : null;
   let kv = "";
@@ -244,7 +295,7 @@ function renderHome(){
     kv += `<div class="row2"><div class="k">Since the first check today</div>
            <div class="v ${cls(d)}">${arrow(d)} ${fmt$(d)}</div></div>`;
   }
-  kv += `<div class="row2"><div class="k">Since the $500 start</div>
+  kv += `<div class="row2"><div class="k">Since the ${fmt$(start)} start</div>
          <div class="v ${cls(gl)}">${arrow(gl)} ${fmt$(gl)} (${fmtPct(glpct)})</div></div>`;
   document.getElementById("since-kv").innerHTML = kv;
 
@@ -286,8 +337,20 @@ function renderHome(){
   renderTimeline();
 }
 
+function titleOf(b){
+  // Test 1 writes a sentence title; Test 2 keeps the ticker and an entry note.
+  return b.what && b.what.length>3 ? b.what : (b.code || ("Bet "+b.id));
+}
+function metaOf(b){
+  const bits = [];
+  if(b.id) bits.push("Bet "+b.id);
+  if(b.side) bits.push(esc(b.side));
+  if(b.category) bits.push(esc(b.category));
+  if(b.status) bits.push(esc(b.status));
+  return bits.join(" · ");
+}
 function betCard(b){
-  const open = b.status.toLowerCase()==="open";
+  const open = (b.status||"").toLowerCase()==="open";
   const pl = open ? b.gl_now : b.final_pl;
   const pctTxt = open
     ? (b.value_now!=null ? `worth ${fmt$(b.value_now)}` : "")
@@ -295,7 +358,7 @@ function betCard(b){
   return `<div class="bet" data-bet="${esc(b.id)}">
     <div class="top">
       <div>
-        <div class="what">${esc(b.what)}</div>
+        <div class="what">${esc(titleOf(b))}</div>
         <div class="meta">Bet ${esc(b.id)} · ${esc(b.side)} · ${esc(b.category)} · ${esc(b.status)}</div>
       </div>
       <div class="side">
@@ -330,6 +393,12 @@ function betDetail(b){
   // price chart
   const cs = D.checks.filter(c=>c.bet===b.id || (b.id.length>1 && c.bet===b.id) );
   if(cs.length){ out += li("Every price check", chart(cs) + priceTable(cs)); }
+  if(b.case_for) out += li("The case for", esc(b.case_for));
+  if(b.case_against) out += li("The case against", esc(b.case_against));
+  if(b.reconciled_sentence) out += li("Reconciled in one sentence", esc(b.reconciled_sentence));
+  if(b.exit_sell || b.exit_give_up) out += li("Exit plan",
+    [b.exit_sell?`Sell at or above ${esc(b.exit_sell)}`:"", b.exit_give_up?`Give up at or below ${esc(b.exit_give_up)}`:""].filter(Boolean).join(" · "));
+  if(b.news) out += li("News that moves it", esc(b.news));
   if(b.why) out += li("Why I made the bet", esc(b.why));
   if(b.loses_if) out += li("What would lose it", esc(b.loses_if));
   if(b.exit_plan) out += li("Exit plan", esc(b.exit_plan));
@@ -402,14 +471,20 @@ function show(view, tab){
     if(!window.__scrolled){ window.scrollTo(0,0); }
   }
 }
+function safe(fn, fallback){
+  try { return fn(); } catch(e){ return `<div class="card"><div class="mini">${fallback}</div></div><button data-back="1">← Back</button>`; }
+}
+function emptyTab(msg){
+  return `<div class="card"><div class="mini">${esc(msg)}</div></div><button data-back="1">← Back</button>`;
+}
 function renderTab(tab){
   const body = document.getElementById("more-body");
-  if(tab==="passed") body.innerHTML = passedView();
-  else if(tab==="cash") body.innerHTML = cashView();
-  else if(tab==="checks") body.innerHTML = checksView();
-  else if(tab==="categories") body.innerHTML = categoryView();
-  else if(tab==="fuel") body.innerHTML = fuelView();
-  else if(tab==="calendar") body.innerHTML = calendarView();
+  if(tab==="passed") body.innerHTML = D.passed.length ? passedView() : emptyTab("No passed-on bets recorded for this test yet.");
+  else if(tab==="cash") body.innerHTML = D.cashlog.length ? cashView() : emptyTab("This test has no separate cash log yet.");
+  else if(tab==="checks") body.innerHTML = D.checks.length ? checksView() : emptyTab("This test keeps prices on each bet row, not a separate price-check log yet.");
+  else if(tab==="categories") body.innerHTML = safe(categoryView, "No bets yet, so there is nothing to break down by kind.");
+  else if(tab==="fuel") body.innerHTML = (D.fuel.length||D.fuel_stats.length) ? fuelView() : emptyTab("This test does not track fuel prices.");
+  else if(tab==="calendar") body.innerHTML = D.events.length ? calendarView() : emptyTab("This test has no event calendar tab yet.");
   else if(tab==="rules") body.innerHTML = rulesView();
   else if(tab==="numbers") body.innerHTML = numbersView();
   body.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show("home"));
@@ -522,17 +597,41 @@ document.getElementById("back-top").addEventListener("click", e=>{
   e.preventDefault(); show("home"); window.scrollTo(0,0);
 });
 
-fetch("data.json?t=" + Date.now()).then(r=>r.json()).then(d=>{
-  D = d;
+/* ---------------- test switcher ---------------- */
+function applyTest(key){
+  const t = PAGE.tests.find(x=>x.key===key) || PAGE.tests[0];
+  if(!t) return;
+  CUR = {key:t.key, label:t.label};
+  D = t.data;
+  document.title = `KALSHIBOT — ${t.label}`;
+  const sel = document.getElementById("test-select");
+  if(sel.value !== t.key) sel.value = t.key;
+  try{ localStorage.setItem("kalshibot.test", t.key); }catch(e){}
+  const others = PAGE.sources.filter(s=>s.key!==t.key);
+  document.getElementById("test-note").innerHTML =
+    `Showing <b>${esc(t.label)}</b>.` +
+    (others.length ? ` Not shown: ${others.map(o=>`${esc(o.label)} (${esc(o.status)})`).join("; ")}.` : "") +
+    ` Each test is kept separate; no number here is combined with another test.`;
   document.getElementById("stamp").textContent =
-    `Prices last checked ${fmtTime(d.derived.last_check)} · page built ${fmtTime(d.generated)} ET`;
-  document.getElementById("banner").textContent = d.pretend;
+    `${t.label} · prices last checked ${fmtTime(D.derived.last_check)} · page built ${fmtTime(PAGE.generated)} ET`;
+  document.getElementById("banner").textContent = PAGE.pretend;
   renderHome();
-  const bad = d.reconcile.filter(c=>!c.match);
+  const bad = D.reconcile.filter(c=>!c.match);
   document.getElementById("recon-line").innerHTML = bad.length
-    ? `<span class="warn">Mismatch against the tracker: ${bad.map(b=>esc(b.name)).join(", ")}</span>`
-    : `Every headline number matches the tracker's own summary.`;
-  document.getElementById("foot-stamp").textContent = `Page built ${fmtTime(d.generated)} ET.`;
+    ? `<span class="warn">${esc(t.label)}: mismatch against the tracker — ${bad.map(b=>esc(b.name)).join(", ")}</span>`
+    : `${esc(t.label)}: every headline number matches that test's own summary.`;
+  document.getElementById("foot-stamp").textContent = `Page built ${fmtTime(PAGE.generated)} ET.`;
+}
+
+fetch("data.json?t=" + Date.now()).then(r=>r.json()).then(p=>{
+  PAGE = p;
+  const sel = document.getElementById("test-select");
+  sel.innerHTML = p.tests.map(t=>`<option value="${esc(t.key)}">${esc(t.label)}</option>`).join("");
+  document.getElementById("switch-wrap").classList.toggle("hide", p.tests.length < 2);
+  sel.onchange = ()=>applyTest(sel.value);
+  let want = p.tests[0] ? p.tests[0].key : null;
+  try{ const saved = localStorage.getItem("kalshibot.test"); if(saved && p.tests.some(t=>t.key===saved)) want = saved; }catch(e){}
+  applyTest(want);
 }).catch(err=>{
   document.getElementById("stamp").textContent = "Could not load the numbers.";
 });
