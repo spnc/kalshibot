@@ -1,19 +1,19 @@
 {
  "tests": {
   "1": {
-   "real": 650.54,
-   "records": 692.52,
-   "checked_et": "2026-12-31 13:36",
+   "real": 649.5,
+   "records": 691.04,
+   "checked_et": "2026-12-31 13:40",
    "source": "real trades"
   },
   "2": {
-   "real": 928.25,
+   "real": 928.48,
    "records": 929.74,
-   "checked_et": "2026-12-31 13:36",
+   "checked_et": "2026-12-31 13:40",
    "source": "real trades"
   }
  },
- "checked_et": "2026-12-31 13:36",
+ "checked_et": "2026-12-31 13:40",
  "status": "ok",
- "last_attempt_et": "2026-12-31 13:36"
+ "last_attempt_et": "2026-12-31 13:40"
 }
