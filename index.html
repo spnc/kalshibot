@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>KALSHIBOT — pretend-money Kalshi dashboard</title>
+<style>
+:root{
+  --bg:#0b0d10; --card:#15181d; --card2:#1b1f26; --line:#262b33;
+  --ink:#e9edf2; --dim:#9aa4b2; --dim2:#6f7885;
+  --up:#3ddc84; --down:#ff6b6b; --accent:#7aa2ff;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+body{font-size:16px;line-height:1.45;padding-bottom:80px}
+a{color:var(--accent);text-decoration:none}
+.wrap{max-width:760px;margin:0 auto;padding:14px 10px 40px;width:100%;overflow-x:hidden}
+@media(min-width:600px){.wrap{padding:22px 18px 40px}}
+.banner{background:#241a05;border:1px solid #5c430f;color:#f0c469;border-radius:10px;
+  padding:10px 12px;font-size:13px;margin-bottom:14px;line-height:1.4}
+h1{font-size:19px;margin:0 0 2px;letter-spacing:.02em}
+.sub{color:var(--dim2);font-size:12px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px;overflow-wrap:anywhere}
+.big{font-size:42px;font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.row2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:14px}
+.row2 .k{color:var(--dim);min-width:0}
+.row2 .v{font-family:var(--mono);white-space:nowrap;flex:0 0 auto}
+.pill{font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--card2)}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--dim)}
+.kv{display:block;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:599px){.grid3{display:block}.grid3 .tile{margin-bottom:10px}}
+@media(min-width:560px){.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}}
+.tile{background:var(--card2);border-radius:12px;padding:11px 12px;min-width:0}
+.tile .num{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim2)}
+.tile .num{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim2);margin:22px 0 8px}
+.bet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px;cursor:pointer}
+.bet:active{background:var(--card2)}
+.bet .top{display:block}
+.bet .top > div:first-child{min-width:0;flex:1 1 auto}
+.bet .side{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px}
+.big{overflow-wrap:anywhere}
+.bet .what{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.bet .meta{font-size:11.5px;color:var(--dim2);margin-top:3px;font-family:var(--mono);overflow-wrap:anywhere}
+.tag{font-size:10.5px;letter-spacing:.04em;padding:2px 7px;border-radius:6px;white-space:nowrap;font-weight:700;flex:0 0 auto}
+.tag.open{background:#12301f;color:var(--up)}
+.tag.sold{background:#2a2f38;color:var(--dim)}
+.stat{font-size:12px;color:var(--dim);margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.chev{color:var(--dim2);font-size:18px;line-height:1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sheet{width:100%;overflow-x:auto}
+.sheet table{min-width:520px}
+.note{font-size:12px;color:var(--dim2);margin-top:8px}
+button,select{-webkit-appearance:none;appearance:none;background:var(--card2);color:var(--ink);
+  border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit}
+button:active{background:#232833}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;-webkit-overflow-scrolling:touch}
+.tabs button{white-space:nowrap;font-size:13px;padding:7px 12px;border-radius:999px}
+.tabs button.on{background:#2b3444;border-color:#3d4a5f;color:#fff}
+input[type=range]{width:100%;accent-color:var(--accent);height:34px}
+.bar{height:8px;background:#20252d;border-radius:999px;overflow:hidden;margin-top:10px}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,#3d7bff,#7aa2ff)}
+.spark{width:100%;height:120px;display:block;margin-top:6px}
+.detail{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:-4px 0 14px}
+.detail h3{font-size:15px;margin:0 0 4px;line-height:1.3}
+.detail .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim2);margin-top:10px}
+.detail .body{font-size:13.5px;color:#cfd6df}
+.detail .body.dim{color:var(--dim)}
+.hide{display:none!important}
+.foot{color:var(--dim2);font-size:11.5px;text-align:center;margin-top:26px;line-height:1.6}
+.chip{display:inline-block;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin:0 6px 6px 0}
+.warn{color:#f0c469}
+.mini{font-size:11.5px;color:var(--dim2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner" id="banner">Pretend money. No Kalshi account, login or order. Prices are read from Kalshi's public data.</div>
+
+  <h1>KALSHIBOT</h1>
+  <div class="sub" id="stamp">Loading…</div>
+
+  <!-- ======= HOME ======= -->
+  <section id="view-home">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="mini">Account total now</div>
+          <div class="big" id="total">—</div>
+          <div class="row" style="margin-top:6px">
+            <span class="pill" id="total-delta">—</span>
+            <span class="mini" id="total-pct"></span>
+          </div>
+        </div>
+      </div>
+      <div class="bar"><i id="total-bar" style="width:0%"></i></div>
+      <div class="mini" style="margin-top:6px" id="total-note"></div>
+    </div>
+
+    <div class="grid2 grid3" style="margin-bottom:12px">
+      <div class="tile"><div class="lab">Cash</div><div class="num" id="t-cash">—</div>
+        <div class="mini" id="t-cash-note"></div></div>
+      <div class="tile"><div class="lab">In open bets</div><div class="num" id="t-open">—</div>
+        <div class="mini" id="t-open-note"></div></div>
+      <div class="tile"><div class="lab">If sold now</div><div class="num" id="t-openval">—</div>
+        <div class="mini" id="t-openval-note"></div></div>
+    </div>
+
+    <div class="card" id="since-card">
+      <h2 style="margin-top:0">What changed</h2>
+      <div class="kv" id="since-kv"></div>
+      <div class="note" id="since-note"></div>
+    </div>
+
+    <h2>Open bets <span id="open-count" class="mini"></span></h2>
+    <div id="open-list"></div>
+
+    <h2>Closed bets <span id="closed-count" class="mini"></span></h2>
+    <div id="closed-list"></div>
+
+    <div class="card" style="margin-top:16px">
+      <h2 style="margin-top:0">Go back in time</h2>
+      <div class="mini" id="tl-label">—</div>
+      <input type="range" id="tl-slider" min="0" max="0" value="0">
+      <div id="tl-kv"></div>
+      <svg class="spark" id="spark" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+      <div class="note">Saved checks only. Long gaps are real gaps in the record — nothing is filled in.</div>
+    </div>
+
+    <h2>Next, and when</h2>
+    <div id="next-list" class="card"></div>
+
+    <h2>Everything</h2>
+    <div class="card">
+      <div id="nav-more" class="row"></div>
+    </div>
+  </section>
+
+  <!-- ======= MORE (tabbed) ======= -->
+  <section id="view-more" class="hide">
+    <div class="tabs" id="tabs">
+      <button data-tab="passed">Passed on</button>
+      <button data-tab="cash">Cash history</button>
+      <button data-tab="checks">Price checks</button>
+      <button data-tab="categories">By kind</button>
+      <button data-tab="fuel">Fuel</button>
+      <button data-tab="calendar">Event calendar</button>
+      <button data-tab="rules">Rules</button>
+      <button data-tab="numbers">Every number</button>
+    </div>
+    <div id="more-body"></div>
+  </section>
+
+  <div class="foot">
+    <div id="recon-line"></div>
+    <div id="foot-stamp"></div>
+    <div style="margin-top:8px"><a href="#" id="back-top">Back to the top</a></div>
+  </div>
+</div>
+
+<script>
+const fmt$ = v => v==null ? "—" : (v<0?"-$":"$") + Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct = v => v==null ? "—" : (v>0?"+":"") + v.toFixed(1) + "%";
+const esc = s => (s==null?"":String(s)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const arrow = v => v==null ? "" : (v>0 ? "▲" : v<0 ? "▼" : "▬");
+const cls = v => v==null ? "flat" : (v>0 ? "up" : v<0 ? "down" : "flat");
+
+let D = null;
+let expanded = null;
+
+function fmtTime(s){
+  if(!s) return "—";
+  const d = new Date(s.replace(" ","T"));
+  if(isNaN(d)) return s;
+  const days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let h=d.getHours(), m=String(d.getMinutes()).padStart(2,"0");
+  const ap = h>=12?"PM":"AM"; h=h%12||12;
+  return `${days[d.getDay()]} ${mo[d.getMonth()]} ${d.getDate()}, ${h}:${m} ${ap}`;
+}
+function shortTime(s){ // for tables
+  const d = new Date((s||"").replace(" ","T"));
+  if(isNaN(d)) return s||"";
+  const mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let h=d.getHours(), m=String(d.getMinutes()).padStart(2,"0");
+  const ap=h>=12?"PM":"AM"; h=h%12||12;
+  return `${mo[d.getMonth()]} ${d.getDate()} ${h}:${m}${ap}`;
+}
+
+function renderHome(){
+  const der = D.derived, sum = Object.fromEntries(D.summary.map(x=>[x.item,x.value]));
+  const start = 500;
+  const total = der.total;
+  const gl = total-start, glpct = gl/start*100;
+
+  document.getElementById("total").textContent = fmt$(total);
+  const dEl = document.getElementById("total-delta");
+  dEl.innerHTML = `${arrow(gl)} ${fmt$(gl)}`;
+  dEl.className = "pill " + cls(gl);
+  document.getElementById("total-pct").textContent = `${fmtPct(glpct)} vs the $500 start`;
+  document.getElementById("total-bar").style.width = Math.max(0,Math.min(100,(glpct/30)*100)) + "%";
+  document.getElementById("total-note").textContent =
+    `Started with $500 on Dec 27. Runs to Jan 1, 5 PM ET.`;
+
+  document.getElementById("t-cash").textContent = fmt$(der.cash);
+  document.getElementById("t-cash-note").textContent = sum["Cash"] ? `Sheet says ${sum["Cash"]}` : "";
+  document.getElementById("t-open").textContent = fmt$(der.open_cost);
+  document.getElementById("t-open-note").textContent = `${der.open_count} open bets`;
+  document.getElementById("t-openval").textContent = fmt$(der.open_value);
+  const ov = der.open_value-der.open_cost;
+  document.getElementById("t-openval-note").innerHTML =
+    `<span class="${cls(ov)}">${arrow(ov)} ${fmt$(ov)}</span> at last checked prices`;
+
+  // What changed since the previous check, and today
+  const h = D.history;
+  const last = h[h.length-1];
+  const prev = h.length>1 ? h[h.length-2] : null;
+  let kv = "";
+  if(prev){
+    const d = last.total-prev.total;
+    kv += `<div class="row2"><div class="k">Since the ${shortTime(prev.time)} check</div>
+           <div class="v ${cls(d)}">${arrow(d)} ${fmt$(d)}</div></div>`;
+  }
+  const todayStr = last.time.slice(0,10);
+  const firstToday = h.find(x=>x.time.slice(0,10)===todayStr);
+  if(firstToday && firstToday!==last){
+    const d = last.total-firstToday.total;
+    kv += `<div class="row2"><div class="k">Since the first check today</div>
+           <div class="v ${cls(d)}">${arrow(d)} ${fmt$(d)}</div></div>`;
+  }
+  kv += `<div class="row2"><div class="k">Since the $500 start</div>
+         <div class="v ${cls(gl)}">${arrow(gl)} ${fmt$(gl)} (${fmtPct(glpct)})</div></div>`;
+  document.getElementById("since-kv").innerHTML = kv;
+
+  // trades since the previous check
+  const notes = [];
+  if(prev){
+    const moved = D.cashlog.filter(c => c.time > prev.time && c.time <= last.time);
+    for(const c of moved){
+      notes.push(`${shortTime(c.time)} — ${esc(c.what)}${c.amount!=null?` (${fmt$(c.amount)})`:""}`);
+    }
+  }
+  document.getElementById("since-note").innerHTML = notes.length
+    ? "Moves at the last check:<br>" + notes.map(n=>"• "+n).join("<br>")
+    : "No trades at the last check.";
+
+  // Open bets
+  const open = D.bets.filter(b=>b.status.toLowerCase()==="open");
+  document.getElementById("open-count").textContent = `${open.length} · ${fmt$(der.open_cost)} at risk`;
+  document.getElementById("open-list").innerHTML = open.map(b=>betCard(b)).join("");
+
+  const closed = D.bets.filter(b=>b.status.toLowerCase()!=="open");
+  const closedPL = closed.reduce((a,b)=>a+(b.final_pl||0),0);
+  document.getElementById("closed-count").textContent = `${closed.length} · ${(closedPL>=0?"+":"")}${fmt$(closedPL)} total`;
+  document.getElementById("closed-list").innerHTML = closed.slice().reverse().map(b=>betCard(b)).join("");
+
+  // Next events
+  const upcoming = D.events.filter(e=>e.closes && !/^(no set|not confirmed)/i.test(e.closes)).slice(0,8);
+  document.getElementById("next-list").innerHTML =
+    `<table><tr><th>What</th><th>Closes</th></tr>` +
+    upcoming.map(e=>`<tr><td>${esc(e.what)}<div class="mini">${esc(e.decides)}</div></td>
+      <td class="mini" style="white-space:nowrap">${esc(e.closes)}</td></tr>`).join("") + `</table>`;
+
+  // Nav to everything
+  document.getElementById("nav-more").innerHTML =
+    `<button id="btn-more">Everything else →</button>
+     <span class="mini">All bets, passed on, cash history, price checks, fuel, calendar, rules.</span>`;
+  document.getElementById("btn-more").onclick = ()=>show("more","passed");
+
+  renderTimeline();
+}
+
+function betCard(b){
+  const open = b.status.toLowerCase()==="open";
+  const pl = open ? b.gl_now : b.final_pl;
+  const pctTxt = open
+    ? (b.value_now!=null ? `worth ${fmt$(b.value_now)}` : "")
+    : (b.final_pct!=null ? fmtPct(b.final_pct) : "");
+  return `<div class="bet" data-bet="${esc(b.id)}">
+    <div class="top">
+      <div>
+        <div class="what">${esc(b.what)}</div>
+        <div class="meta">Bet ${esc(b.id)} · ${esc(b.side)} · ${esc(b.category)} · ${esc(b.status)}</div>
+      </div>
+      <div class="side">
+        <span class="tag ${open?"open":"sold"}">${esc(open?shortTime(b.closes):"closed")}</span>
+        <div style="font-family:var(--mono);font-weight:700" class="${cls(pl)}">
+          ${pl==null?"":arrow(pl)+" "+fmt$(pl)}
+        </div>
+      </div>
+    </div>
+    <div class="stat">
+      <span>${b.contracts?b.contracts+" contracts at "+(b.entry_price!=null?b.entry_price.toFixed(2):"?"):""}</span>
+      <span>${esc(pctTxt)}</span>
+    </div>
+  </div>
+  <div class="detail hide" id="det-${esc(b.id)}">${betDetail(b)}</div>`;
+}
+
+function betDetail(b){
+  const li = (l,v)=>`<div class="lbl">${l}</div><div class="body">${v}</div>`;
+  let out = "";
+  const parts = [];
+  if(b.put_in!=null) parts.push(`Put in ${fmt$(b.put_in)}`);
+  if(b.payout!=null) parts.push(`pays ${fmt$(b.payout)} if right`);
+  if(b.profit_if_wins!=null) parts.push(`+${fmt$(b.profit_if_wins)} profit if right`);
+  if(b.sell_now!=null) parts.push(`selling price now ${b.sell_now.toFixed(2)} (${fmt$(b.value_now)} value)`);
+  out += li("The numbers", parts.join(" · ") || "—");
+  if(b.my_odds!=null||b.breakeven!=null){
+    out += li("My odds vs the price",
+      `My odds ${b.my_odds!=null?(b.my_odds*100).toFixed(0)+"%":"—"} · break-even ${b.breakeven!=null?(b.breakeven*100).toFixed(1)+"%":"—"}`
+      + (b.expected_return!=null?` · expected return ${fmt$(b.expected_return)}`:""));
+  }
+  // price chart
+  const cs = D.checks.filter(c=>c.bet===b.id || (b.id.length>1 && c.bet===b.id) );
+  if(cs.length){ out += li("Every price check", chart(cs) + priceTable(cs)); }
+  if(b.why) out += li("Why I made the bet", esc(b.why));
+  if(b.loses_if) out += li("What would lose it", esc(b.loses_if));
+  if(b.exit_plan) out += li("Exit plan", esc(b.exit_plan));
+  if(b.rule) out += li("Kalshi's rule", esc(b.rule));
+  if(b.who_decides) out += li("Who decides", esc(b.who_decides));
+  if(b.closed){
+    out += li("Result", `${fmt$(b.final_pl)} (${fmtPct(b.final_pct)}) · money back ${fmt$(b.returned)} · closed ${shortTime(b.closed)}`);
+  }
+  if(b.notes) out += li("Notes", esc(b.notes));
+  return out;
+}
+
+function chart(cs){
+  const pts = cs.filter(c=>c.my_price!=null);
+  if(pts.length<2) return "";
+  const W=560,H=90,P=6;
+  const xs = pts.map((_,i)=>P+i*(W-2*P)/(pts.length-1));
+  const ys = pts.map(p=>H-P-(p.my_price*(H-2*P)));
+  const d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px" preserveAspectRatio="none">
+    <line x1="0" y1="${H-P}" x2="${W}" y2="${H-P}" stroke="#262b33"/>
+    <path d="${d}" fill="none" stroke="#7aa2ff" stroke-width="2"/></svg>`;
+}
+function priceTable(cs){
+  return `<div class="sheet" style="max-height:200px;overflow:auto"><table>
+    <tr><th>When</th><th class="n">My price</th><th class="n">Value</th><th class="n">Gain/loss</th></tr>
+    ${cs.map(c=>`<tr><td class="mini">${shortTime(c.time)}</td>
+      <td class="n">${c.my_price!=null?c.my_price.toFixed(2):"—"}</td>
+      <td class="n">${fmt$(c.value)}</td>
+      <td class="n ${cls(c.gl)}">${c.gl==null?"—":fmt$(c.gl)}</td></tr>`).join("")}
+  </table></div>`;
+}
+
+function renderTimeline(){
+  const h = D.history;
+  const sl = document.getElementById("tl-slider");
+  sl.max = h.length-1;
+  sl.value = h.length-1;
+  sl.oninput = ()=>tlShow(+sl.value);
+  tlShow(h.length-1);
+  // spark
+  const vals = h.map(x=>x.total).filter(v=>v!=null);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const W=600,H=120,P=8;
+  const xs = h.map((_,i)=>P+i*(W-2*P)/(h.length-1));
+  const ys = h.map(x=> x.total==null? H-P : (H-P-((x.total-min)/(max-min||1))*(H-2*P)));
+  const d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+  document.getElementById("spark").innerHTML =
+    `<line x1="0" y1="${H-P}" x2="${W}" y2="${H-P}" stroke="#262b33"/>
+     <path d="${d}" fill="none" stroke="#7aa2ff" stroke-width="2"/>`;
+}
+function tlShow(i){
+  const h = D.history, x = h[i];
+  document.getElementById("tl-label").innerHTML = `<b>${fmtTime(x.time)}</b>`;
+  const gl = x.total!=null ? x.total-500 : null;
+  document.getElementById("tl-kv").innerHTML = `
+    <div class="row2"><div class="k">Account then</div><div class="v">${fmt$(x.total)}</div></div>
+    <div class="row2"><div class="k">vs the $500 start</div><div class="v ${cls(gl)}">${gl==null?"—":arrow(gl)+" "+fmt$(gl)}</div></div>
+    <div class="row2"><div class="k">Cash then</div><div class="v">${fmt$(x.cash)}</div></div>
+    <div class="row2"><div class="k">Open bets then</div><div class="v">${x.open_count} · ${fmt$(x.open_value)}</div></div>`;
+}
+
+/* ---------------- MORE tabs ---------------- */
+function show(view, tab){
+  document.getElementById("view-home").classList.toggle("hide", view!=="home");
+  document.getElementById("view-more").classList.toggle("hide", view!=="more");
+  if(view==="more"){
+    document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+    renderTab(tab);
+    if(!window.__scrolled){ window.scrollTo(0,0); }
+  }
+}
+function renderTab(tab){
+  const body = document.getElementById("more-body");
+  if(tab==="passed") body.innerHTML = passedView();
+  else if(tab==="cash") body.innerHTML = cashView();
+  else if(tab==="checks") body.innerHTML = checksView();
+  else if(tab==="categories") body.innerHTML = categoryView();
+  else if(tab==="fuel") body.innerHTML = fuelView();
+  else if(tab==="calendar") body.innerHTML = calendarView();
+  else if(tab==="rules") body.innerHTML = rulesView();
+  else if(tab==="numbers") body.innerHTML = numbersView();
+  body.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show("home"));
+}
+function passedView(){
+  const byMarket = {};
+  for(const p of D.passed){(byMarket[p.code] = byMarket[p.code] || []).push(p);}
+  const rows = Object.entries(byMarket).map(([code,list])=>{
+    const last = list[list.length-1];
+    return `<tr><td>${esc(last.what)}<div class="mini">${esc(code)} · ${list.length} look${list.length>1?"s":""}</div></td>
+      <td class="n">${last.yes_sell!=null?last.yes_sell.toFixed(2):"—"}</td>
+      <td class="mini">${esc(last.why)}</td></tr>`;
+  }).join("");
+  return `<div class="card"><h2 style="margin-top:0">What I passed on</h2>
+    <div class="mini">${D.passed.length} looks at ${Object.keys(byMarket).length} different markets. The last reason given for each.</div>
+    <div class="sheet"><table><tr><th>Bet I passed on</th><th class="n">Price</th><th>Why</th></tr>${rows}</table></div>
+    <div class="note">${D.passed.filter(p=>p.happened).length} of these have a "what happened" note recorded after the fact.</div></div>
+    <button data-back="1">← Back</button>`;
+}
+function cashView(){
+  const rows = D.cashlog.slice().reverse().map(c=>`<tr><td class="mini">${shortTime(c.time)}</td>
+    <td>${esc(c.what)}<div class="mini">${esc(c.note)}</div></td>
+    <td class="n ${cls(c.amount)}">${c.amount==null?"—":fmt$(c.amount)}</td>
+    <td class="n">${fmt$(c.balance)}</td></tr>`).join("");
+  return `<div class="card"><h2 style="margin-top:0">Cash history</h2>
+    <div class="sheet"><table><tr><th>When</th><th>What</th><th class="n">In/out</th><th class="n">Cash after</th></tr>${rows}</table></div></div>
+    <button data-back="1">← Back</button>`;
+}
+function checksView(){
+  const rows = D.checks.slice().reverse().slice(0,60).map(c=>`<tr><td class="mini">${shortTime(c.time)}</td>
+    <td>${esc(c.bet)}</td>
+    <td class="n">${c.my_price!=null?c.my_price.toFixed(2):"—"}</td>
+    <td class="n">${fmt$(c.value)}</td>
+    <td class="n ${cls(c.gl)}">${c.gl==null?"—":fmt$(c.gl)}</td></tr>`).join("");
+  return `<div class="card"><h2 style="margin-top:0">Price checks</h2>
+    <div class="mini">${D.checks.length} saved checks in total. The most recent 60 are shown.</div>
+    <div class="sheet"><table><tr><th>When</th><th>Bet</th><th class="n">My price</th><th class="n">Value</th><th class="n">Gain/loss</th></tr>${rows}</table></div></div>
+    <button data-back="1">← Back</button>`;
+}
+function categoryView(){
+  const m = {};
+  for(const b of D.bets){
+    const k=b.category||"Other";
+    m[k]=m[k]||{n:0,pl:0,open:0,put:0};
+    m[k].n++;
+    if(b.status.toLowerCase()==="open"){ m[k].open++; m[k].put+=b.put_in||0; }
+    else m[k].pl+=b.final_pl||0;
+  }
+  const rows = Object.entries(m).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>
+    `<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${v.open}</td>
+     <td class="n ${cls(v.pl)}">${fmt$(v.pl)}</td></tr>`).join("");
+  return `<div class="card"><h2 style="margin-top:0">By kind of bet</h2>
+    <table><tr><th>Kind</th><th class="n">Bets</th><th class="n">Open</th><th class="n">Closed profit</th></tr>${rows}</table>
+    <div class="note">Profit is closed bets only. Open bets are counted separately.</div></div>
+    <button data-back="1">← Back</button>`;
+}
+function fuelView(){
+  const f = D.fuel.slice(-30);
+  const rows = f.map(x=>`<tr><td>${esc(x.date)}</td><td class="n">${x.diesel!=null?x.diesel.toFixed(4):"—"}</td>
+    <td class="n">${x.gas!=null?x.gas.toFixed(4):"—"}</td></tr>`).join("");
+  const stats = D.fuel_stats.map(s=>`<tr><td>${esc(s.name)}</td><td class="n">${esc(s.diesel)}</td><td class="n">${esc(s.gas)}</td></tr>`).join("");
+  return `<div class="card"><h2 style="margin-top:0">Pump prices (AAA, daily)</h2>
+    <div class="sheet"><table><tr><th>Date</th><th class="n">Diesel</th><th class="n">Regular gas</th></tr>${rows}</table></div>
+    <h2>Counted history</h2>
+    <table><tr><th>Statistic</th><th class="n">Diesel</th><th class="n">Gas</th></tr>${stats}</table></div>
+    <button data-back="1">← Back</button>`;
+}
+function calendarView(){
+  const rows = D.events.map(e=>`<tr><td>${esc(e.what)}<div class="mini">${esc(e.status)} · ${esc(e.decides)}</div></td>
+    <td class="mini">${esc(e.event_time)}</td><td class="mini">${esc(e.closes)}</td>
+    <td class="mini">${esc(e.when_check)}</td></tr>`).join("");
+  return `<div class="card"><h2 style="margin-top:0">Event calendar</h2>
+    <div class="sheet"><table style="min-width:680px"><tr><th>What</th><th>Event time</th><th>Betting closes</th><th>When I check</th></tr>${rows}</table></div></div>
+    <button data-back="1">← Back</button>`;
+}
+function rulesView(){
+  const rows = D.rules.map(r=>`<div class="card"><b>${esc(r.what)}</b><div class="body">${esc(r.decides)}</div>
+    ${r.why_then?`<div class="mini">${esc(r.why_then)}</div>`:""}</div>`).join("");
+  return `<div class="card"><h2 style="margin-top:0">The rules that don't bend</h2>
+    <div class="body">Pretend money only. No login, no order. Every number here is read back from the tracker before it is published.</div></div>
+    ${rows}<button data-back="1">← Back</button>`;
+}
+function numbersView(){
+  const rows = D.summary.map(s=>`<tr><td>${esc(s.item)}</td><td class="n">${esc(s.value)}</td>
+    <td class="mini">${esc(s.meaning)}</td></tr>`).join("");
+  return `<div class="card"><h2 style="margin-top:0">Every number, straight from the tracker</h2>
+    <div class="sheet"><table style="min-width:600px"><tr><th>Item</th><th class="n">Value</th><th>What it means</th></tr>${rows}</table></div></div>
+    <button data-back="1">← Back</button>`;
+}
+
+/* ---------------- boot ---------------- */
+document.addEventListener("click", e=>{
+  const card = e.target.closest(".bet");
+  if(card){
+    const id = card.dataset.bet;
+    const det = document.getElementById("det-"+id);
+    const wasOpen = !det.classList.contains("hide");
+    document.querySelectorAll(".detail").forEach(d=>d.classList.add("hide"));
+    if(!wasOpen) det.classList.remove("hide");
+    return;
+  }
+});
+document.getElementById("tabs").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-tab]");
+  if(b) show("more", b.dataset.tab);
+});
+document.getElementById("back-top").addEventListener("click", e=>{
+  e.preventDefault(); show("home"); window.scrollTo(0,0);
+});
+
+fetch("data.json?t=" + Date.now()).then(r=>r.json()).then(d=>{
+  D = d;
+  document.getElementById("stamp").textContent =
+    `Prices last checked ${fmtTime(d.derived.last_check)} · page built ${fmtTime(d.generated)} ET`;
+  document.getElementById("banner").textContent = d.pretend;
+  renderHome();
+  const bad = d.reconcile.filter(c=>!c.match);
+  document.getElementById("recon-line").innerHTML = bad.length
+    ? `<span class="warn">Mismatch against the tracker: ${bad.map(b=>esc(b.name)).join(", ")}</span>`
+    : `Every headline number matches the tracker's own summary.`;
+  document.getElementById("foot-stamp").textContent = `Page built ${fmtTime(d.generated)} ET.`;
+}).catch(err=>{
+  document.getElementById("stamp").textContent = "Could not load the numbers.";
+});
+</script>
+</body>
+</html>
