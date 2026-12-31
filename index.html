@@ -405,12 +405,16 @@ function renderNext(){
       const timing = (cal && cal.event_time) || "";
       const plan = b.exit_plan || b.notes
         || ([b.exit_sell?`Sell at or above ${b.exit_sell}`:"", b.exit_give_up?`Give up at or below ${b.exit_give_up}`:""].filter(Boolean).join(" · "));
+      const decided = [decides ? "Decided by "+esc(decides) : "",
+                       closesTxt ? "betting closes "+esc(closesTxt) : "no closing time recorded yet"]
+                      .filter(Boolean).join("; ")
+                      + (timing && !/^same as/i.test(timing.trim()) ? ". "+esc(timing) : "");
       return `<div class="nextrow">
         <div class="when">${closesTxt ? esc(closesTxt) : "no fixed time yet"}<br><span class="countdown">${esc(countdown(x.t))}</span></div>
         <div class="what2">
           <b>${esc(titleOf(b))}</b> — bet ${esc(b.id)}${b.side?", "+esc(b.side):""}
-          <div class="plan">${decides ? "Decided by "+esc(decides)+". " : ""}${timing ? esc(timing)+". " : ""}${closesTxt ? "Betting closes "+esc(closesTxt)+"." : "No closing time recorded yet."}${sureLine(cal) ? " How sure: "+esc(sureLine(cal)) : ""}</div>
-          <div class="plan"><b>What I plan to do:</b> ${plan ? esc(plan) : "No exit rule recorded for this bet."}</div>
+          <div class="plan">${decided}${sureLine(cal) ? ". How sure: "+esc(sureLine(cal)) : ""}</div>
+          <div class="plan"><b>${plan ? "What I plan to do:" : "No exit rule:"}</b> ${plan ? esc(plan) : "Nothing is written on this bet yet."}</div>
         </div>
       </div>`;
     });
