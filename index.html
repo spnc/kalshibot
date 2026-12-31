@@ -361,7 +361,16 @@ function nextCheckLine(){
   // Earliest "when I check" across this test's open bets, quoted from the tracker.
   const times = D.bets.filter(b=>(b.status||"").toLowerCase()==="open" && b.calendar && b.calendar.when_check)
                       .map(b=>b.calendar.when_check);
-  return times.length ? times[0] : null;
+  if(!times.length) return null;
+  // The tracker repeats one cell across every bet it covers; quote it once.
+  const counts = {};
+  for(const t of times) counts[t] = (counts[t]||0)+1;
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  if(top[1] > 1){
+    const covered = D.bets.filter(b=>(b.status||"").toLowerCase()==="open" && b.calendar && b.calendar.when_check === top[0]).length;
+    return `${top[0]} (covers ${covered} of ${times.length} open bets)`;
+  }
+  return top[0];
 }
 function renderNext(){
   const el = document.getElementById("next-list");
@@ -399,7 +408,7 @@ function renderNext(){
         <div class="when">${closesTxt ? esc(closesTxt) : "no fixed time yet"}<br><span class="countdown">${esc(countdown(x.t))}</span></div>
         <div class="what2">
           <b>${esc(titleOf(b))}</b> — bet ${esc(b.id)}${b.side?", "+esc(b.side):""}
-          <div class="plan">${decides ? "Decided by "+esc(decides)+". " : ""}${timing ? esc(timing)+". " : ""}${closesTxt ? "Betting closes "+esc(closesTxt)+"." : "No closing time recorded yet."}</div>
+          <div class="plan">${decides ? "Decided by "+esc(decides)+". " : ""}${timing ? esc(timing)+". " : ""}${closesTxt ? "Betting closes "+esc(closesTxt)+"." : "No closing time recorded yet."}${cal && cal.sure ? " How sure: "+esc(cal.sure) : ""}</div>
           <div class="plan"><b>What I plan to do:</b> ${plan ? esc(plan) : "No exit rule recorded for this bet."}</div>
         </div>
       </div>`;
