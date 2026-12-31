@@ -412,7 +412,7 @@ function renderNext(){
       // A trailing semicolon reads badly; normalise to something a person would write.
       const decidedLine = /[.!?]$/.test(decided) ? decided : decided + ".";
       return `<div class="nextrow">
-        <div class="when">${closesTxt ? esc(closesTxt) : "no fixed time yet"}<br><span class="countdown">${esc(countdown(x.t))}</span></div>
+        <div class="when">${closesTxt ? esc(closesTxt) : "no fixed time yet"}<br>${x.t ? `<span class="countdown">${esc(countdown(x.t))}</span>` : `<span class="countdown">no fixed time yet</span>`}</div>
         <div class="what2">
           <b>${esc(titleOf(b))}</b> — bet ${esc(b.id)}${b.side?", "+esc(b.side):""}
           <div class="plan">${/^no closing time/.test(decided) ? "No closing time is recorded for this bet." : decidedLine}${sureLine(cal) ? " How sure: "+esc(sureLine(cal))+"." : ""}</div>
