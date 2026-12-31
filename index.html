@@ -467,7 +467,9 @@ function categoryView(){
     <button data-back="1">← Back</button>`;
 }
 function fuelView(){
-  const f = D.fuel.slice(-30);
+  // The sheet lists one extra figure per day and some of them carry no day at
+  // all, so the daily block is every dated row rather than a fixed 30.
+  const f = D.fuel.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date));
   const rows = f.map(x=>`<tr><td>${esc(x.date)}</td><td class="n">${x.diesel!=null?x.diesel.toFixed(4):"—"}</td>
     <td class="n">${x.gas!=null?x.gas.toFixed(4):"—"}</td></tr>`).join("");
   const stats = D.fuel_stats.map(s=>`<tr><td>${esc(s.name)}</td><td class="n">${esc(s.diesel)}</td><td class="n">${esc(s.gas)}</td></tr>`).join("");
