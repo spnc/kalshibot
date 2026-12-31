@@ -357,7 +357,39 @@ function countdown(d){
   if(hrs < 36) return `in ${hrs} h`;
   return `in ${Math.round(hrs/24)} days`;
 }
+// The checking schedule is the same job for both tests: :40 past these hours.
+const CHECK_HOURS = [4, 8, 9, 10, 12, 14, 15, 17, 19, 21, 23];
+function nextCheckAt(now){
+  // Find the first :40 at or after now, in the browser's own clock, which is
+  // New York time for the people reading this page.
+  const base = now || new Date();
+  for(let dayOff=0; dayOff<3; dayOff++){
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()+dayOff);
+    for(const h of CHECK_HOURS){
+      const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 40, 0, 0);
+      if(t.getTime() > base.getTime() + 1000) return t;
+    }
+  }
+  return null;
+}
 function nextCheckLine(){
+  const t = nextCheckAt(new Date());
+  if(!t) return "Check times are written as :40 past 4, 8, 9, 10 in the morning and 12, 2, 3, 5, 7, 9 and 11 at night.";
+  const wd = t.getDay()===4 ? " Thursday: Kalshi is closed 3 to 5 AM, so the 4:40 AM check only records prices." : "";
+  return `${countdown(toLabel(t))} — ${toLabel(t)}${wd}`;
+}
+function toLabel(d){
+  const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const h = d.getHours(), m = String(d.getMinutes()).padStart(2,"0");
+  const ampm = h>=12 ? "PM" : "AM";
+  const h12 = h%12===0 ? 12 : h%12;
+  return `${days[d.getDay()]} ${fmtDateD(d)} ${h12}:${m} ${ampm} ET`;
+}
+function fmtDateD(d){
+  const mm = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0");
+  return `${mm}-${dd}`;
+}
+function _oldNextCheckLine(){
   // Quote the tracker's own "when I check" text for the soonest open bet.
   const open = D.bets.filter(b=>(b.status||"").toLowerCase()==="open" && b.calendar)
     .map(b=>({b, t: parseWhen((b.calendar.closes)||b.closes||"")}))
@@ -384,9 +416,6 @@ function renderNext(){
       (watchStale() ? ` <span class="warn">That is more than 10 minutes old: the prices here are stale.</span>` : ``) + `</div>`;
   }
   if(check) head += `<div class="mini" style="margin-bottom:8px">Next scheduled check: ${esc(check)}</div>`;
-  else if(CUR && CUR.key==="t2" && typeof WATCH !== "undefined" && WATCH && WATCH.ran_et)
-    head += `<div class="mini" style="margin-bottom:8px">Next check: no scheduled check times are recorded for this test yet; the price watcher last ran ${esc(WATCH.ran_et)} ET and runs every 2 minutes.</div>`;
-  else if(CUR && CUR.key!=="t1") head += `<div class="mini" style="margin-bottom:8px">No scheduled check times are recorded for this test yet.</div>`;
 
   if(!open.length){
     const msg = (CUR && CUR.key!=="t1")
@@ -589,14 +618,21 @@ function renderTimeline(){
   const vals = h.map(x=>x.total).filter(v=>v!=null);
   const min = Math.min(...vals), max = Math.max(...vals);
   const W=600,H=120,P=8;
-  const xs = h.map((_,i)=>P+i*(W-2*P)/(h.length-1));
-  const ys = h.map(x=> x.total==null? H-P : (H-P-((x.total-min)/(max-min||1))*(H-2*P)));
-  let d;
-  if(h.length === 1){
-    const y = ys[0].toFixed(1);
-    d = `M${P},${y} L${W-P},${y}`;
+  const xs = h.map((_,i)=>P+i*(W-2*P)/Math.max(1,h.length-1));
+  const ys = h.map(x=> x.total==null? null : (H-P-((x.total-min)/(max-min||1))*(H-2*P)));
+  let d = "";
+  if(vals.length === 1){
+    const only = ys.find(v=>v!=null).toFixed(1);
+    d = `M${P},${only} L${W-P},${only}`;
   } else {
-    d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+    // a check that could not price the whole book is a gap: stop the line,
+    // never draw straight through it as if the account had been there
+    let pen = false;
+    xs.forEach((x,i)=>{
+      if(ys[i]==null){ pen=false; return; }
+      d += `${pen?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)} `;
+      pen=true;
+    });
   }
   document.getElementById("spark").innerHTML =
     `<line x1="0" y1="${H-P}" x2="${W}" y2="${H-P}" stroke="#262b33"/>
@@ -604,6 +640,12 @@ function renderTimeline(){
 }
 function tlShow(i){
   const h = D.history, x = h[i];
+  if(x && x.incomplete){
+    document.getElementById("tl-label").innerHTML = `<b>${fmtTime(x.time)}</b>`;
+    document.getElementById("tl-kv").innerHTML =
+      `<div class="mini">This check did not price every bet that was open, so the account total at this minute is not known. Shown as a gap rather than an estimate.</div>`;
+    return;
+  }
   document.getElementById("tl-label").innerHTML = `<b>${fmtTime(x.time)}</b>`;
   const start = startMoney() || 500;
   const gl = x.total!=null ? x.total-start : null;
