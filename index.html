@@ -24,6 +24,7 @@ a{color:var(--accent);text-decoration:none}
 h1{font-size:19px;margin:0 0 2px;letter-spacing:.02em}
 .sub{color:var(--dim2);font-size:12px;margin-bottom:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px;overflow-wrap:anywhere;max-width:100%}
+.mid{font-size:26px;font-weight:700;letter-spacing:-.5px}
 .big{font-size:42px;font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
 .row2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:14px}
@@ -116,11 +117,25 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
 
   <!-- ======= HOME ======= -->
   <section id="view-home">
+    <div class="card" id="real-card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="mini">Checked against real trades</div>
+          <div class="big" id="real-total">—</div>
+          <div class="row" style="margin-top:6px">
+            <span class="pill" id="real-delta">—</span>
+            <span class="mini" id="real-pct"></span>
+          </div>
+        </div>
+      </div>
+      <div class="mini" style="margin-top:6px" id="real-note">—</div>
+    </div>
+
     <div class="card">
       <div class="row" style="justify-content:space-between">
         <div>
-          <div class="mini">Account total now</div>
-          <div class="big" id="total">—</div>
+          <div class="mini">My records — the sheet's own numbers</div>
+          <div class="mid" id="total">—</div>
           <div class="row" style="margin-top:6px">
             <span class="pill" id="total-delta">—</span>
             <span class="mini" id="total-pct"></span>
@@ -244,6 +259,35 @@ function renderHome(){
   const gl = total-start, glpct = gl/start*100;
   const started = sum["Started"] || sum["Started "] || "";
   const ends = sum["Ends"] || "";
+
+  // ---- REAL TRADES headline: the number Spencer trusts, always labelled ----
+  (function realHeadline(){
+    const el  = document.getElementById("real-total");
+    const note = document.getElementById("real-note");
+    const dl  = document.getElementById("real-delta");
+    const pc  = document.getElementById("real-pct");
+    if(!el) return;
+    const key = (CUR && CUR.key) || "t1";
+    const t   = REAL && REAL.tests ? (REAL.tests[key] || REAL.tests[key.replace("t","")] || null) : null;
+    const start = startMoney() || 500;
+    if(t && typeof t.real === "number"){
+      const gl = t.real - start;
+      el.textContent = fmt$(t.real);
+      dl.textContent = `${arrow(gl)} ${fmt$(gl)}`;
+      dl.className = "pill " + cls(gl);
+      pc.textContent = `${fmtPct(t.real/start-1)} vs the ${fmt$(start)} start`;
+      const stale = REAL.status && REAL.status !== "ok";
+      const when = t.checked_et ? `${t.checked_et} ET` : "an earlier run";
+      note.innerHTML = stale
+        ? `<span class="warn">Checked against real trades at ${esc(when)} — the latest check did not complete, so this is the last number that was checked, not a fresh one.</span>`
+        : `Every buy and sell replayed against Kalshi's own record of real trades, strict mode, at ${esc(when)}.`;
+    } else {
+      el.textContent = "—";
+      dl.textContent = "—"; dl.className = "pill";
+      pc.textContent = "";
+      note.textContent = "The real-trades check has not produced a number yet for this test.";
+    }
+  })();
 
   document.getElementById("total").textContent = fmt$(total);
   const dEl = document.getElementById("total-delta");
@@ -832,8 +876,9 @@ function applyTest(key){
   document.getElementById("foot-stamp").textContent = `Page built ${fmtTime(PAGE.generated)} ET.`;
 }
 
-let WATCH = null;
-fetch("watch.json?t=" + Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(w=>{ WATCH = w; })
+let WATCH = null, REAL = null;
+fetch("real.json?t=" + Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(rv=>{ REAL = rv; })
+.then(()=>fetch("watch.json?t=" + Date.now())).then(r=>r.ok?r.json():null).catch(()=>null).then(w=>{ WATCH = w; })
 .then(()=>fetch("data.json?t=" + Date.now())).then(r=>r.json()).then(p=>{
   PAGE = p;
   const sel = document.getElementById("test-select");
