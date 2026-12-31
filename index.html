@@ -417,7 +417,13 @@ function chart(cs){
   const W=560,H=90,P=6;
   const xs = pts.map((_,i)=>P+i*(W-2*P)/(pts.length-1));
   const ys = pts.map(p=>H-P-(p.my_price*(H-2*P)));
-  const d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+  let d;
+  if(h.length === 1){
+    const y = ys[0].toFixed(1);
+    d = `M${P},${y} L${W-P},${y}`;
+  } else {
+    d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+  }
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px" preserveAspectRatio="none">
     <line x1="0" y1="${H-P}" x2="${W}" y2="${H-P}" stroke="#262b33"/>
     <path d="${d}" fill="none" stroke="#7aa2ff" stroke-width="2"/></svg>`;
@@ -434,18 +440,36 @@ function priceTable(cs){
 
 function renderTimeline(){
   const h = D.history;
+  if(!h.length){
+    // No saved checks for this test: clear the panel and the chart rather than
+    // leaving whatever the previous test drew in place.
+    const sl = document.getElementById("tl-slider");
+    sl.max = 0; sl.value = 0; sl.oninput = null;
+    document.getElementById("tl-label").textContent =
+      `${CUR ? CUR.label : "This test"} has no saved checks yet`;
+    document.getElementById("tl-kv").innerHTML = "";
+    document.getElementById("spark").innerHTML = "";
+    return;
+  }
   const sl = document.getElementById("tl-slider");
-  sl.max = h.length-1;
-  sl.value = h.length-1;
+  sl.max = Math.max(0, h.length-1);
+  sl.value = sl.max;
   sl.oninput = ()=>tlShow(+sl.value);
-  tlShow(h.length-1);
-  // spark
+  tlShow(sl.max);
+  // spark — rebuilt from this test's own history on every switch
+  document.getElementById("spark").innerHTML = "";
   const vals = h.map(x=>x.total).filter(v=>v!=null);
   const min = Math.min(...vals), max = Math.max(...vals);
   const W=600,H=120,P=8;
   const xs = h.map((_,i)=>P+i*(W-2*P)/(h.length-1));
   const ys = h.map(x=> x.total==null? H-P : (H-P-((x.total-min)/(max-min||1))*(H-2*P)));
-  const d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+  let d;
+  if(h.length === 1){
+    const y = ys[0].toFixed(1);
+    d = `M${P},${y} L${W-P},${y}`;
+  } else {
+    d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
+  }
   document.getElementById("spark").innerHTML =
     `<line x1="0" y1="${H-P}" x2="${W}" y2="${H-P}" stroke="#262b33"/>
      <path d="${d}" fill="none" stroke="#7aa2ff" stroke-width="2"/>`;
@@ -453,10 +477,11 @@ function renderTimeline(){
 function tlShow(i){
   const h = D.history, x = h[i];
   document.getElementById("tl-label").innerHTML = `<b>${fmtTime(x.time)}</b>`;
-  const gl = x.total!=null ? x.total-500 : null;
+  const start = startMoney() || 500;
+  const gl = x.total!=null ? x.total-start : null;
   document.getElementById("tl-kv").innerHTML = `
     <div class="row2"><div class="k">Account then</div><div class="v">${fmt$(x.total)}</div></div>
-    <div class="row2"><div class="k">vs the $500 start</div><div class="v ${cls(gl)}">${gl==null?"—":arrow(gl)+" "+fmt$(gl)}</div></div>
+    <div class="row2"><div class="k">vs the ${fmt$(start)} start</div><div class="v ${cls(gl)}">${gl==null?"—":arrow(gl)+" "+fmt$(gl)}</div></div>
     <div class="row2"><div class="k">Cash then</div><div class="v">${fmt$(x.cash)}</div></div>
     <div class="row2"><div class="k">Open bets then</div><div class="v">${x.open_count} · ${fmt$(x.open_value)}</div></div>`;
 }
