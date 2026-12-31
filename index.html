@@ -380,7 +380,7 @@ function renderNext(){
   const check = nextCheckLine();
   let head = "";
   if(typeof WATCH !== "undefined" && WATCH && WATCH.updated_et){
-    head += `<div class="mini" style="margin-bottom:8px">Price watcher last ran ${esc(WATCH.updated_et)} ET (the time this page was built).` +
+    head += `<div class="mini" style="margin-bottom:8px">Price watcher last ran ${esc(WATCH.updated_et)} ET, as of the last dashboard update.` +
       (watchStale() ? ` <span class="warn">That is more than 10 minutes old: the prices here are stale.</span>` : ``) + `</div>`;
   }
   if(check) head += `<div class="mini" style="margin-bottom:8px">Next scheduled check: ${esc(check)}</div>`;
@@ -421,11 +421,26 @@ function renderNext(){
           <b>${esc(titleOf(b))}</b> — bet ${esc(b.id)}${b.side?", "+esc(b.side):""}
           <div class="plan">${/^no closing time/.test(decided) ? "No closing time is recorded for this bet." : decidedLine}${sureLine(cal) ? " How sure: "+esc(sureLine(cal))+"." : ""}</div>
           <div class="plan"><b>${plan ? "What I plan to do:" : "No exit rule:"}</b> ${plan ? esc(plan) : "Nothing is written on this bet yet."}</div>
+          ${betCase(b)}
           ${watchLine(b)}
         </div>
       </div>`;
     });
   el.innerHTML = head + ordered.join("");
+}
+
+function betCase(b){
+  // Test 1 keeps its reasoning in Notes with its own wording; Test 2 has
+  // explicit columns. Show whichever exists, and never invent either half.
+  const cf = b && b.case_for ? String(b.case_for).trim() : "";
+  const ca = b && b.case_against ? String(b.case_against).trim() : "";
+  const rec = b && b.reconciled_sentence ? String(b.reconciled_sentence).trim() : "";
+  if(!cf && !ca && !rec) return "";
+  let out = "";
+  if(cf) out += `<div class="plan"><b>Case for:</b> ${esc(cf)}</div>`;
+  if(ca) out += `<div class="plan"><b>Case against:</b> ${esc(ca)}</div>`;
+  if(rec) out += `<div class="plan"><b>How it settles:</b> ${esc(rec)}</div>`;
+  return out;
 }
 
 function watchStale(){
@@ -437,7 +452,7 @@ function watchStale(){
 function watchLine(b){
   if(!b) return "";
   const lv = (typeof WATCH !== "undefined" && WATCH && WATCH.bets) ? WATCH.bets : [];
-  const r = lv.find(x=>String(x.bet)===String(b.id));
+  const r = lv.find(x=>String(x.bet)===String(b.id) && Number(x.test)===Number(CUR && CUR.key==="t2"?2:1));
   if(!r) return "";
   const now = b.sell_now;
   const parts = [];
@@ -445,7 +460,7 @@ function watchLine(b){
   if(r.lo!=null) parts.push(`give up at ${(+r.lo).toFixed(2)}` + (now!=null ? ` (${Math.abs(+now-(+r.lo)).toFixed(2)} ${(+now>=(+r.lo)?"above":"below")} it)` : ""));
   if(!parts.length) return "";
   return `<div class="plan"><b>Price watcher:</b> ${parts.join("; ")}.` +
-    `<span class="mini"> Watcher last ran ${esc(WATCH.updated_et)} ET, the time this page was built.</span>` +
+    `<span class="mini"> Watcher last ran ${esc(WATCH.updated_et)} ET, as of the last dashboard update.</span>` +
     (watchStale() ? ` <span class="warn">More than 10 minutes old — these levels are stale.</span>` : ``) +
     `</div>`;
 }
