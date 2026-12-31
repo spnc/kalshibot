@@ -507,13 +507,7 @@ function chart(cs){
   const W=560,H=90,P=6;
   const xs = pts.map((_,i)=>P+i*(W-2*P)/(pts.length-1));
   const ys = pts.map(p=>H-P-(p.my_price*(H-2*P)));
-  let d;
-  if(h.length === 1){
-    const y = ys[0].toFixed(1);
-    d = `M${P},${y} L${W-P},${y}`;
-  } else {
-    d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
-  }
+  const d = xs.map((x,i)=>`${i?"L":"M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px" preserveAspectRatio="none">
     <line x1="0" y1="${H-P}" x2="${W}" y2="${H-P}" stroke="#262b33"/>
     <path d="${d}" fill="none" stroke="#7aa2ff" stroke-width="2"/></svg>`;
