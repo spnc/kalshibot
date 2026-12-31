@@ -47,14 +47,14 @@ h1{font-size:19px;margin:0 0 2px;letter-spacing:.02em}
 .tile .lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim2)}
 .tile .num{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
 h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim2);margin:22px 0 8px}
-.bet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px;cursor:pointer}
+.bet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px;cursor:pointer;max-width:100%;overflow:hidden}
 .bet:active{background:var(--card2)}
 .bet .top{display:block}
 .bet .top > div:first-child{min-width:0;flex:1 1 auto}
 .bet .side{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px}
 .big{overflow-wrap:anywhere}
-.bet .what{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.bet .meta{font-size:11.5px;color:var(--dim2);margin-top:3px;font-family:var(--mono);overflow-wrap:anywhere}
+.bet .what{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;word-break:break-word}
+.bet .meta{font-size:11.5px;color:var(--dim2);margin-top:3px;font-family:var(--mono);overflow-wrap:anywhere;word-break:break-word}
 .tag{font-size:10.5px;letter-spacing:.04em;padding:2px 7px;border-radius:6px;white-space:nowrap;font-weight:700;flex:0 0 auto}
 .tag.open{background:#12301f;color:var(--up)}
 .tag.sold{background:#2a2f38;color:var(--dim)}
