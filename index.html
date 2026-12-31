@@ -645,8 +645,10 @@ function tlShow(i){
   const h = D.history, x = h[i];
   if(x && x.incomplete){
     document.getElementById("tl-label").innerHTML = `<b>${fmtTime(x.time)}</b>`;
-    document.getElementById("tl-kv").innerHTML =
-      `<div class="mini">This check did not price every bet that was open, so the account total at this minute is not known. Shown as a gap rather than an estimate.</div>`;
+    const why = x.reason === "partial"
+      ? "This check priced only one of the bets you held, so it never looked at the rest of the book. The account total and the open count at this minute are not known. Shown as a gap rather than an estimate."
+      : "This check did not price every bet that was open, so the account total at this minute is not known. Shown as a gap rather than an estimate.";
+    document.getElementById("tl-kv").innerHTML = `<div class="mini">${why}</div>`;
     return;
   }
   document.getElementById("tl-label").innerHTML = `<b>${fmtTime(x.time)}</b>`;
