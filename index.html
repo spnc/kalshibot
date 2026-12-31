@@ -409,7 +409,6 @@ function renderNext(){
                        closesTxt ? "betting closes "+esc(closesTxt) : "no closing time recorded yet"]
                       .filter(Boolean).join("; ")
                       + (timing && !/^same as/i.test(timing.trim()) ? ". "+esc(timing) : "");
-      const decidedTxt = decided.replace(/;$/, ".").replace(/;\.$/, ".");
       // A trailing semicolon reads badly; normalise to something a person would write.
       const decidedLine = /[.!?]$/.test(decided) ? decided : decided + ".";
       return `<div class="nextrow">
