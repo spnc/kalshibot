@@ -379,6 +379,10 @@ function renderNext(){
   const open = D.bets.filter(b=>(b.status||"").toLowerCase()==="open");
   const check = nextCheckLine();
   let head = "";
+  if(typeof WATCH !== "undefined" && WATCH && WATCH.updated_et){
+    head += `<div class="mini" style="margin-bottom:8px">Price watcher last ran ${esc(WATCH.updated_et)} ET (the time this page was built).` +
+      (watchStale() ? ` <span class="warn">That is more than 10 minutes old: the prices here are stale.</span>` : ``) + `</div>`;
+  }
   if(check) head += `<div class="mini" style="margin-bottom:8px">Next scheduled check: ${esc(check)}</div>`;
   else if(CUR && CUR.key!=="t1") head += `<div class="mini" style="margin-bottom:8px">No scheduled check times are recorded for this test yet.</div>`;
 
@@ -417,10 +421,33 @@ function renderNext(){
           <b>${esc(titleOf(b))}</b> — bet ${esc(b.id)}${b.side?", "+esc(b.side):""}
           <div class="plan">${/^no closing time/.test(decided) ? "No closing time is recorded for this bet." : decidedLine}${sureLine(cal) ? " How sure: "+esc(sureLine(cal))+"." : ""}</div>
           <div class="plan"><b>${plan ? "What I plan to do:" : "No exit rule:"}</b> ${plan ? esc(plan) : "Nothing is written on this bet yet."}</div>
+          ${watchLine(b)}
         </div>
       </div>`;
     });
   el.innerHTML = head + ordered.join("");
+}
+
+function watchStale(){
+  if(typeof WATCH === "undefined" || !WATCH || !WATCH.updated_et) return false;
+  const t = Date.parse(String(WATCH.updated_et).replace(" ", "T") + "-05:00");
+  return isFinite(t) ? (Date.now() - t > 10*60*1000) : false;
+}
+
+function watchLine(b){
+  if(!b) return "";
+  const lv = (typeof WATCH !== "undefined" && WATCH && WATCH.bets) ? WATCH.bets : [];
+  const r = lv.find(x=>String(x.bet)===String(b.id));
+  if(!r) return "";
+  const now = b.sell_now;
+  const parts = [];
+  if(r.hi!=null) parts.push(`sell at ${(+r.hi).toFixed(2)} or better` + (now!=null ? ` (${Math.abs(+r.hi-now).toFixed(2)} ${(+r.hi>=+now?"above":"below")} the ${(+now).toFixed(2)} price)` : ""));
+  if(r.lo!=null) parts.push(`give up at ${(+r.lo).toFixed(2)}` + (now!=null ? ` (${Math.abs(+now-(+r.lo)).toFixed(2)} ${(+now>=(+r.lo)?"above":"below")} it)` : ""));
+  if(!parts.length) return "";
+  return `<div class="plan"><b>Price watcher:</b> ${parts.join("; ")}.` +
+    `<span class="mini"> Watcher last ran ${esc(WATCH.updated_et)} ET, the time this page was built.</span>` +
+    (watchStale() ? ` <span class="warn">More than 10 minutes old — these levels are stale.</span>` : ``) +
+    `</div>`;
 }
 
 function titleOf(b){
@@ -741,7 +768,9 @@ function applyTest(key){
   document.getElementById("foot-stamp").textContent = `Page built ${fmtTime(PAGE.generated)} ET.`;
 }
 
-fetch("data.json?t=" + Date.now()).then(r=>r.json()).then(p=>{
+let WATCH = null;
+fetch("watch.json?t=" + Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(w=>{ WATCH = w; })
+.then(()=>fetch("data.json?t=" + Date.now())).then(r=>r.json()).then(p=>{
   PAGE = p;
   const sel = document.getElementById("test-select");
   sel.innerHTML = p.tests.map(t=>`<option value="${esc(t.key)}">${esc(t.label)}</option>`).join("");
