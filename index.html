@@ -32,7 +32,7 @@ h1{font-size:19px;margin:0 0 2px;letter-spacing:.02em}
 .pill{font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--card2)}
 .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--dim)}
 .kv{display:block;font-size:14px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 @media(max-width:599px){
   .grid3{display:block}.grid3 .tile{margin-bottom:10px}
   .card table{font-size:12px}
@@ -47,9 +47,9 @@ h1{font-size:19px;margin:0 0 2px;letter-spacing:.02em}
 .tile .lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim2)}
 .tile .num{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
 h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim2);margin:22px 0 8px}
-.bet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px;cursor:pointer;max-width:100%;overflow:hidden}
+.bet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px;cursor:pointer;max-width:100%;min-width:0;overflow:hidden}
 .bet:active{background:var(--card2)}
-.bet .top{display:block}
+.bet .top{display:block;min-width:0}
 .bet .top > div:first-child{min-width:0;flex:1 1 auto}
 .bet .side{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px}
 .big{overflow-wrap:anywhere}
@@ -113,7 +113,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:34px}
       <div class="mini" style="margin-top:6px" id="total-note"></div>
     </div>
 
-    <div class="grid2 grid3" style="margin-bottom:12px">
+    <div class="grid2" style="margin-bottom:12px">
       <div class="tile"><div class="lab">Cash</div><div class="num" id="t-cash">—</div>
         <div class="mini" id="t-cash-note"></div></div>
       <div class="tile"><div class="lab">In open bets</div><div class="num" id="t-open">—</div>
