@@ -275,7 +275,7 @@ function renderHome(){
       el.textContent = fmt$(t.real);
       dl.textContent = `${arrow(gl)} ${fmt$(gl)}`;
       dl.className = "pill " + cls(gl);
-      pc.textContent = `${fmtPct(t.real/start-1)} vs the ${fmt$(start)} start`;
+      pc.textContent = `${fmtPct((t.real/start-1)*100)} vs the ${fmt$(start)} start`;
       const stale = REAL.status && REAL.status !== "ok";
       const when = t.checked_et ? `${t.checked_et} ET` : "an earlier run";
       note.innerHTML = stale
