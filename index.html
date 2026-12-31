@@ -279,11 +279,11 @@ function renderHome(){
     const closed0 = D.bets.filter(b=>b.status.toLowerCase()!=="open");
     document.getElementById("closed-count").textContent = `${closed0.length}`;
     document.getElementById("closed-list").innerHTML = closed0.length ? closed0.map(b=>betCard(b)).join("") : `<div class="card mini">Nothing closed yet.</div>`;
-    renderNext();
     document.getElementById("nav-more").innerHTML =
       `<button id="btn-more">Everything else →</button>
        <span class="mini">All bets, by kind, rules, every number.</span>`;
     document.getElementById("btn-more").onclick = ()=>show("more","numbers");
+    renderNext();
     renderTimeline();
     return;
   }
@@ -328,15 +328,15 @@ function renderHome(){
   document.getElementById("closed-count").textContent = `${closed.length} · ${(closedPL>=0?"+":"")}${fmt$(closedPL)} total`;
   document.getElementById("closed-list").innerHTML = closed.slice().reverse().map(b=>betCard(b)).join("");
 
-  // What happens next, and what I plan to do about each open bet.
-  renderNext();
-
   // Nav to everything
   document.getElementById("nav-more").innerHTML =
     `<button id="btn-more">Everything else →</button>
      <span class="mini">All bets, passed on, cash history, price checks, fuel, calendar, rules.</span>`;
   document.getElementById("btn-more").onclick = ()=>show("more","passed");
 
+  // What happens next, then the chart, last: both depend on the whole view being
+  // in place, and both must be redrawn for whichever test is selected.
+  renderNext();
   renderTimeline();
 }
 
@@ -732,6 +732,13 @@ function applyTest(key){
   document.getElementById("stamp").textContent =
     `${t.label} · prices last checked ${fmtTime(D.derived.last_check)} · page built ${fmtTime(PAGE.generated)} ET`;
   document.getElementById("banner").textContent = PAGE.pretend;
+  // A switch is a full re-render: nothing from the previous test may survive.
+  document.getElementById("open-list").innerHTML = "";
+  document.getElementById("closed-list").innerHTML = "";
+  document.getElementById("next-list").innerHTML = "";
+  document.getElementById("spark").innerHTML = "";
+  document.getElementById("tl-kv").innerHTML = "";
+  show("home");
   renderHome();
   const bad = D.reconcile.filter(c=>!c.match);
   document.getElementById("recon-line").innerHTML = bad.length
