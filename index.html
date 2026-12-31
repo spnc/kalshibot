@@ -384,6 +384,8 @@ function renderNext(){
       (watchStale() ? ` <span class="warn">That is more than 10 minutes old: the prices here are stale.</span>` : ``) + `</div>`;
   }
   if(check) head += `<div class="mini" style="margin-bottom:8px">Next scheduled check: ${esc(check)}</div>`;
+  else if(CUR && CUR.key==="t2" && typeof WATCH !== "undefined" && WATCH && WATCH.ran_et)
+    head += `<div class="mini" style="margin-bottom:8px">Next check: no scheduled check times are recorded for this test yet; the price watcher last ran ${esc(WATCH.ran_et)} ET and runs every 2 minutes.</div>`;
   else if(CUR && CUR.key!=="t1") head += `<div class="mini" style="margin-bottom:8px">No scheduled check times are recorded for this test yet.</div>`;
 
   if(!open.length){
