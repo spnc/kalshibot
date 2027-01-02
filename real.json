@@ -3,23 +3,23 @@
   "1": {
    "real": 629.48,
    "records": 669.77,
-   "checked_et": "2027-01-01 23:47",
+   "checked_et": "2027-01-02 00:20",
    "source": "real trades"
   },
   "2": {
    "real": 927.08,
    "records": 928.88,
-   "checked_et": "2027-01-01 23:47",
+   "checked_et": "2027-01-02 00:20",
    "source": "real trades"
   },
   "3": {
    "real": 724.37,
    "records": 743.86,
-   "checked_et": "2027-01-01 23:47",
+   "checked_et": "2027-01-02 00:20",
    "source": "real trades"
   }
  },
- "checked_et": "2027-01-01 23:47",
+ "checked_et": "2027-01-02 00:20",
  "status": "ok",
- "last_attempt_et": "2027-01-01 23:47"
+ "last_attempt_et": "2027-01-02 00:20"
 }
